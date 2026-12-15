@@ -39,7 +39,12 @@ function coverLabel(type) {
 }
 
 function coverDialogContent(content) {
-  return '<div class="impmal-cover-dialog">' + content + '</div>';
+  // DialogV2 sanitizes string content. Supply a plain HTMLDivElement so the
+  // custom button-based dropdown and its data/ARIA attributes survive intact.
+  const wrapper = document.createElement("div");
+  wrapper.classList.add("impmal-cover-dialog");
+  wrapper.insertAdjacentHTML("beforeend", content);
+  return wrapper;
 }
 
 function coverTypeDropdown(selectedType = COVER_KEYS[0]) {

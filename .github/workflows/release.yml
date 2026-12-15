@@ -89,6 +89,8 @@ jobs:
             test -f "$asset" || { echo "Declared module asset missing: $asset"; exit 1; }
           done
           test -f scripts/theme-adapter.js
+          grep -Fq 'document.createElement("div")' scripts/main.js
+          grep -Fq 'insertAdjacentHTML("beforeend", content)' scripts/main.js
 
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "module_id=$module_id" >> "$GITHUB_OUTPUT"

@@ -30,3 +30,8 @@
 - Replaced the native select with a custom keyboard-accessible dropdown so the expanded list no longer uses browser/OS menu styling.
 - Added fallback palettes for light, dark, and themes that do not expose usable theme variables.
 - Added release-workflow validation for module paths, manifest JSON, version, ID, and direct non-blob download URLs.
+
+
+## 0.1.6
+- Fixed the cover type selector markup not being reliably preserved by DialogV2: dialog content is now passed as a plain HTMLDivElement rather than a string, avoiding HTML cleaning of interactive control markup.
+- Added a release-workflow guard to ensure the trusted DOM content path remains in place.
