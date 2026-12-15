@@ -16,3 +16,8 @@
 - Players now select Light / Medium / Heavy Cover before sending the request.
 - The active GM receives a private chat message and an approval/rejection dialog.
 - Added request IDs, duplicate processing protection, validation, and diagnostics.
+
+## 0.1.4
+- Added Apex Imperialis styling for the cover selection, GM approval, and turn-start cover confirmation dialogs.
+- The styling is isolated to Cover Automation dialogs and activates only while the Apex Imperialis skin is enabled.
+- No cover request, approval, effect, or combat-turn logic changed.

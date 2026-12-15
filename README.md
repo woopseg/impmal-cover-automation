@@ -1,6 +1,6 @@
 # Imperium Maledictum – Cover Automation
 
-Version: 0.1.3  
+Version: 0.1.4  
 Foundry VTT: 14  
 System: Imperium Maledictum 4.1.0+
 
@@ -14,6 +14,7 @@ System: Imperium Maledictum 4.1.0+
 - At the start of each later turn for a combatant with a module-managed cover effect, the GM is asked whether the combatant is still in cover.
 - Replacing cover removes only the previous effect created by this module. Manually applied effects are not removed.
 - Removes module-managed cover effects when combat ends or the combatant is removed from combat.
+- When Apex Imperialis is active, the three Cover Automation dialogs use its dark plate, brass and rust visual language. Without Apex Imperialis, the dialogs retain Foundry's default appearance.
 
 ## Installation
 

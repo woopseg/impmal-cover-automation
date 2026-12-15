@@ -37,20 +37,24 @@ function coverLabel(type) {
   return data?.name ? game.i18n.localize(data.name) : type;
 }
 
+function coverDialogContent(content) {
+  return `<div class="impmal-cover-dialog">${content}</div>`;
+}
+
 function chooseCoverDialog({ actor, requireApproval }) {
   return new Promise(resolve => {
     const options = COVER_KEYS.map(type =>
       `<option value="${type}">${foundry.utils.escapeHTML(coverLabel(type))}</option>`
     ).join("");
     const title = requireApproval ? "Запрос на укрытие" : "Выбор укрытия";
-    const content = `
-      <p><strong>${foundry.utils.escapeHTML(actor.name)}</strong></p>
-      <div class="form-group">
+    const content = coverDialogContent(`
+      <div class="impmal-cover-dialog__subject">${foundry.utils.escapeHTML(actor.name)}</div>
+      <div class="form-group impmal-cover-dialog__field">
         <label>Тип укрытия</label>
         <select name="coverType">${options}</select>
       </div>
-      ${requireApproval ? "<p>Разрешить персонажу занять укрытие?</p>" : ""}
-    `;
+      ${requireApproval ? '<p class="impmal-cover-dialog__prompt">Разрешить персонажу занять укрытие?</p>' : ""}
+    `);
     let settled = false;
     const finish = value => {
       if (settled) return;
@@ -88,8 +92,13 @@ function chooseCoverTypeDialog(actor) {
     ).join("");
     new Dialog({
       title: "Запрос укрытия",
-      content: `<p>Выберите тип укрытия для <strong>${foundry.utils.escapeHTML(actor.name)}</strong>:</p>
-        <div class="form-group"><label>Тип укрытия</label><select name="coverType">${options}</select></div>`,
+      content: coverDialogContent(`
+        <p class="impmal-cover-dialog__intro">Выберите тип укрытия для <strong>${foundry.utils.escapeHTML(actor.name)}</strong>.</p>
+        <div class="form-group impmal-cover-dialog__field">
+          <label>Тип укрытия</label>
+          <select name="coverType">${options}</select>
+        </div>
+      `),
       buttons: {
         send: { label: "Отправить запрос Мастеру", callback: html => resolve(html.find('[name="coverType"]').val()) },
         cancel: { label: "Отмена", callback: () => resolve(null) }
@@ -104,10 +113,14 @@ function approveCoverRequestDialog(actor, type, requester) {
   return new Promise(resolve => {
     new Dialog({
       title: "Запрос на укрытие от игрока",
-      content: `<p>Игрок <strong>${foundry.utils.escapeHTML(requester.name)}</strong> запрашивает укрытие для персонажа
-        <strong>${foundry.utils.escapeHTML(actor.name)}</strong>.</p>
-        <p>Выбранный тип: <strong>${foundry.utils.escapeHTML(coverLabel(type))}</strong></p>
-        <p>Одобрить запрос?</p>`,
+      content: coverDialogContent(`
+        <p class="impmal-cover-dialog__intro">Игрок <strong>${foundry.utils.escapeHTML(requester.name)}</strong> запрашивает укрытие для персонажа <strong>${foundry.utils.escapeHTML(actor.name)}</strong>.</p>
+        <div class="impmal-cover-dialog__subject">
+          <span>Выбранный тип</span>
+          <strong>${foundry.utils.escapeHTML(coverLabel(type))}</strong>
+        </div>
+        <p class="impmal-cover-dialog__prompt">Одобрить запрос?</p>
+      `),
       buttons: {
         approve: { label: "Одобрить", callback: () => resolve(true) },
         reject: { label: "Отклонить", callback: () => resolve(false) }
@@ -218,7 +231,9 @@ function confirmStillInCover(actor) {
     };
     new Dialog({
       title: "Проверка укрытия",
-      content: `<p>Остаётся ли <strong>${foundry.utils.escapeHTML(actor.name)}</strong> в укрытии?</p>`,
+      content: coverDialogContent(`
+        <p class="impmal-cover-dialog__intro">Остаётся ли <strong>${foundry.utils.escapeHTML(actor.name)}</strong> в укрытии?</p>
+      `),
       buttons: {
         yes: { label: "Да, остаётся", callback: () => finish(true) },
         no: { label: "Нет, вышел из укрытия", callback: () => finish(false) }

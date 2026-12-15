@@ -6,6 +6,11 @@ on:
     paths:
       - ".source-package.part*.b64"
       - ".github/workflows/release.yml"
+      - "module.json"
+      - "README.md"
+      - "CHANGELOG.md"
+      - "scripts/**"
+      - "styles/**"
   workflow_dispatch:
 
 permissions:
@@ -92,7 +97,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          zip -qr module.zip module.json README.md CHANGELOG.md scripts
+          zip -qr module.zip module.json README.md CHANGELOG.md scripts styles
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
