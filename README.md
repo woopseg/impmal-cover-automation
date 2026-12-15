@@ -1,6 +1,6 @@
 # Imperium Maledictum – Cover Automation
 
-Version: 0.1.6  
+Version: 0.2.0  
 Foundry VTT: 14  
 System: Imperium Maledictum 4.1.0+
 
@@ -14,8 +14,7 @@ System: Imperium Maledictum 4.1.0+
 - At the start of each later turn for a combatant with a module-managed cover effect, the GM is asked whether the combatant is still in cover.
 - Replacing cover removes only the previous effect created by this module. Manually applied effects are not removed.
 - Removes module-managed cover effects when combat ends or the combatant is removed from combat.
-- All Cover Automation dialogs use Foundry DialogV2 and receive per-client theme styling. The local adapter reads Foundry light/dark mode, common theme CSS variables and computed UI styles; it includes an Apex Imperialis variable mapping and a safe fallback for themes that expose no palette variables.
-- The cover type picker is a custom accessible dropdown, avoiding native browser/OS select menus. It supports pointer and keyboard navigation. Dialog content is provided as a trusted HTMLDivElement to preserve the interactive controls through DialogV2 rendering.
+- All prompts are standard Foundry DialogV2 windows with a native Light / Medium / Heavy Cover drop-down. They are styled by whatever theme is active (Foundry light/dark, Apex Imperialis, ...) like any other Foundry window; the module has no styling of its own.
 
 ## Installation
 

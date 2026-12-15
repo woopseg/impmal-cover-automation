@@ -35,3 +35,17 @@
 ## 0.1.6
 - Fixed the cover type selector markup not being reliably preserved by DialogV2: dialog content is now passed as a plain HTMLDivElement rather than a string, avoiding HTML cleaning of interactive control markup.
 - Added a release-workflow guard to ensure the trusted DOM content path remains in place.
+
+## 0.1.7
+- Fixed `config.content element must have no attributes` (DOM content for DialogV2 must be a bare element). Superseded by 0.1.8.
+- A cover request whisper uses the message author as the requester instead of the forgeable `requesterId` flag.
+
+## 0.1.8
+- Removed the custom theme adapter, the stylesheet and the custom button-based dropdown added in 0.1.4-0.1.6. They re-implemented what Foundry themes (Apex Imperialis, light/dark) already do for every window, overrode those themes, and the DOM content they needed made DialogV2 throw.
+- Back to the 0.1.3 interface: a native Light / Medium / Heavy Cover `<select>`, now in DialogV2 windows (the deprecated ApplicationV1 `Dialog` is gone). Themes restyle these windows and the select as they do all others.
+- Cover logic is unchanged from 0.1.3 (plus the author check from 0.1.7).
+
+## 0.2.0
+- The task queue no longer waits for dialogs. Dialogs (GM approval, turn-start cover check, NPC cover choice) are awaited outside the queue; only the effect and flag changes are queued. An unanswered dialog can no longer block the clean-up at the end of combat. A cover check answered after combat ended or after the effect was removed is ignored.
+- Token Action HUD guard rewritten: it no longer looks for the adapter's source text. Every handler of `tokenActionHudCoreActionContextMenu` is wrapped, and an error is ignored (and logged) only when no single actor is selected. With one actor selected nothing changes. Works across TAH / adapter updates.
+- All texts are localised: English (`lang/en.json`) and Russian (`lang/ru.json`). Other languages fall back to English.
