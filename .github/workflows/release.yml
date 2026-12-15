@@ -77,6 +77,18 @@ jobs:
              '. + {url:$url, manifest:$manifest, download:$download, bugs:{url:($url + "/issues")}}' \
              module.json > module.json.tmp
           mv module.json.tmp module.json
+          # Validate the final manifest after generating its release URLs.
+          jq -e --arg id "$module_id" --arg version "$version" \
+             --arg manifest "$repo_url/releases/latest/download/module.json" \
+             --arg download "$repo_url/releases/download/v$version/module.zip" \
+             '.id == $id and .version == $version and .manifest == $manifest and .download == $download and ((.manifest | contains("/blob/")) | not) and ((.download | contains("/blob/")) | not)' \
+             module.json >/dev/null
+
+          mapfile -t declared_files < <(jq -r '(.esmodules[]?, .styles[]?)' module.json)
+          for asset in "${declared_files[@]}"; do
+            test -f "$asset" || { echo "Declared module asset missing: $asset"; exit 1; }
+          done
+          test -f scripts/theme-adapter.js
 
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "module_id=$module_id" >> "$GITHUB_OUTPUT"

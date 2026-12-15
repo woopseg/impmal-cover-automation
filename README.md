@@ -1,6 +1,6 @@
 # Imperium Maledictum – Cover Automation
 
-Version: 0.1.4  
+Version: 0.1.5  
 Foundry VTT: 14  
 System: Imperium Maledictum 4.1.0+
 
@@ -14,7 +14,8 @@ System: Imperium Maledictum 4.1.0+
 - At the start of each later turn for a combatant with a module-managed cover effect, the GM is asked whether the combatant is still in cover.
 - Replacing cover removes only the previous effect created by this module. Manually applied effects are not removed.
 - Removes module-managed cover effects when combat ends or the combatant is removed from combat.
-- When Apex Imperialis is active, the three Cover Automation dialogs use its dark plate, brass and rust visual language. Without Apex Imperialis, the dialogs retain Foundry's default appearance.
+- All Cover Automation dialogs use Foundry DialogV2 and receive per-client theme styling. The local adapter reads Foundry light/dark mode, common theme CSS variables and computed UI styles; it includes an Apex Imperialis variable mapping and a safe fallback for themes that expose no palette variables.
+- The cover type picker is a custom accessible dropdown, avoiding native browser/OS select menus. It supports pointer and keyboard navigation.
 
 ## Installation
 
@@ -25,4 +26,4 @@ System: Imperium Maledictum 4.1.0+
 
 ## Important test note
 
-This build has been syntax-checked against the supplied Imperium Maledictum 4.1.0 and Token Action HUD source. It has not yet been run inside a live Foundry world. Test first in a copy of the world, especially multi-token HUD rendering, player-to-GM whispered ChatMessage delivery, approval/rejection, combat end cleanup, and turn-change behavior.
+The module source and release manifest are validated by the GitHub Actions workflow. This build has not yet been visually tested inside a live Foundry world with third-party themes. Test first in a copy of the world, especially Foundry Light/Dark, Apex Imperialis, another installed theme, dropdown keyboard navigation, player-to-GM whispered ChatMessage delivery, approval/rejection, combat end cleanup, and turn-change behavior. Unknown themes fall back to their computed UI colors where possible and otherwise use a Foundry-style light/dark palette.

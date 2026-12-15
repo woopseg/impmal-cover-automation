@@ -1,115 +1,120 @@
 /*
  * Imperium Maledictum – Cover Automation
- * Apex Imperialis dialog bridge.
+ * Theme-aware DialogV2 surface and custom accessible dropdown.
  *
- * Dialog is a legacy ApplicationV1 window and does not receive Apex Imperialis'
- * general .application window rules. These selectors are deliberately scoped
- * to this module's dialogs and only activate while Apex's skin is enabled.
+ * Theme colors and fonts are resolved per client by theme-adapter.js. The
+ * defaults below are safe fallbacks for Foundry Light/Dark and unknown themes.
  */
 
-body.apex-skin .window-app:has(.impmal-cover-dialog) {
-  background: var(--navis-window, #0e0e0e);
-  color: var(--navis-ink, #d8cfbf);
-  border: 1px solid var(--navis-line, #2b2724);
-  border-left: 3px solid var(--navis-brass-dim, #6b5227);
-  border-radius: 0;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
-  font-family: var(--navis-font-text, "Barlow", "Segoe UI", sans-serif);
+.impmal-cover-application {
+  --cover-bg: #17191c;
+  --cover-surface: #202329;
+  --cover-field: #111317;
+  --cover-text: #e5e7eb;
+  --cover-muted: #a5aab3;
+  --cover-border: #454a54;
+  --cover-accent: #c58b45;
+  --cover-font: var(--font-primary, sans-serif);
+  --cover-font-heading: var(--font-primary, sans-serif);
+  color-scheme: var(--cover-color-scheme, dark);
+  color: var(--cover-text);
+  font-family: var(--cover-font);
 }
 
-body.apex-skin .window-app:has(.impmal-cover-dialog) .window-header {
-  background: var(--navis-surface, #141414);
-  color: var(--navis-brass, #b8873c);
-  border-bottom: 1px solid var(--navis-line, #2b2724);
-  border-radius: 0;
-  box-shadow: none;
-  font-family: var(--navis-font-stencil, "Barlow Condensed", "Arial Narrow", sans-serif);
-  font-size: 13px;
+body.theme-light .impmal-cover-application {
+  --cover-bg: #f0eee8;
+  --cover-surface: #fffdf8;
+  --cover-field: #ffffff;
+  --cover-text: #242424;
+  --cover-muted: #656565;
+  --cover-border: #c9c4b8;
+  --cover-accent: #8e5c27;
+}
+
+body.theme-dark .impmal-cover-application {
+  --cover-bg: #17191c;
+  --cover-surface: #202329;
+  --cover-field: #111317;
+  --cover-text: #e5e7eb;
+  --cover-muted: #a5aab3;
+  --cover-border: #454a54;
+  --cover-accent: #c58b45;
+}
+
+.impmal-cover-application .window-header {
+  background: var(--cover-surface);
+  color: var(--cover-accent);
+  border-bottom: 1px solid var(--cover-border);
+  font-family: var(--cover-font-heading);
   font-weight: 600;
-  letter-spacing: 1.2px;
-  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
 
-body.apex-skin .window-app:has(.impmal-cover-dialog) .window-header .window-title {
-  color: var(--navis-brass, #b8873c);
-}
-
-body.apex-skin .window-app:has(.impmal-cover-dialog) .window-header .header-control {
-  color: var(--navis-ink-muted, #a89e8e);
-}
-
-body.apex-skin .window-app:has(.impmal-cover-dialog) .window-header .header-control:hover {
-  color: var(--navis-accent-lit, #e2762f);
-}
-
-body.apex-skin .window-app:has(.impmal-cover-dialog) .window-content {
+.impmal-cover-application .window-content {
   padding: 0;
-  background: var(--navis-window, #0e0e0e);
-  color: var(--navis-ink, #d8cfbf);
-  font-family: var(--navis-font-text, "Barlow", "Segoe UI", sans-serif);
-  font-size: 14px;
+  background: var(--cover-bg);
+  color: var(--cover-text);
+  font-family: var(--cover-font);
+  color-scheme: var(--cover-color-scheme, normal);
 }
 
-body.apex-skin .window-app:has(.impmal-cover-dialog) .dialog-content {
+.impmal-cover-application .dialog-content {
   padding: 13px 14px 12px;
-  color: var(--navis-ink, #d8cfbf);
+  color: var(--cover-text);
   line-height: 1.45;
 }
 
-body.apex-skin .window-app:has(.impmal-cover-dialog) .impmal-cover-dialog {
+.impmal-cover-application .impmal-cover-dialog {
   display: flex;
   flex-direction: column;
   gap: 10px;
 }
 
-body.apex-skin .window-app:has(.impmal-cover-dialog) .impmal-cover-dialog p {
+.impmal-cover-application .impmal-cover-dialog p {
   margin: 0;
-  color: var(--navis-ink, #d8cfbf);
+  color: var(--cover-text);
 }
 
-body.apex-skin .window-app:has(.impmal-cover-dialog) .impmal-cover-dialog strong {
-  color: var(--navis-brass-lit, #d2a256);
+.impmal-cover-application .impmal-cover-dialog strong {
+  color: var(--cover-accent);
   font-weight: 600;
 }
 
-body.apex-skin .window-app:has(.impmal-cover-dialog) .impmal-cover-dialog__intro {
-  color: var(--navis-ink-muted, #a89e8e);
+.impmal-cover-application .impmal-cover-dialog__intro {
+  color: var(--cover-muted);
 }
 
-body.apex-skin .window-app:has(.impmal-cover-dialog) .impmal-cover-dialog__subject {
+.impmal-cover-application .impmal-cover-dialog__subject {
   display: flex;
   flex-direction: column;
   gap: 3px;
   padding: 8px 10px;
-  background: var(--navis-raised, #1c1b1a);
-  border: 1px solid var(--navis-line, #2b2724);
-  border-left: 3px solid var(--navis-brass-dim, #6b5227);
-  color: var(--navis-ink, #d8cfbf);
+  background: var(--cover-surface);
+  border: 1px solid var(--cover-border);
+  border-left: 3px solid var(--cover-accent);
+  color: var(--cover-text);
 }
 
-body.apex-skin .window-app:has(.impmal-cover-dialog) .impmal-cover-dialog__subject > span {
-  color: var(--navis-ink-faint, #948b7d);
-  font-family: var(--navis-font-stencil, "Barlow Condensed", "Arial Narrow", sans-serif);
-  font-size: 11px;
-  letter-spacing: 1.1px;
+.impmal-cover-application .impmal-cover-dialog__subject > span {
+  color: var(--cover-muted);
+  font-family: var(--cover-font-heading);
+  font-size: 0.8em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
-body.apex-skin .window-app:has(.impmal-cover-dialog) .impmal-cover-dialog__subject > strong {
-  font-family: var(--navis-font-stencil, "Barlow Condensed", "Arial Narrow", sans-serif);
-  font-size: 16px;
-  letter-spacing: 0.4px;
-  text-transform: uppercase;
+.impmal-cover-application .impmal-cover-dialog__subject > strong {
+  font-family: var(--cover-font-heading);
+  font-size: 1.1em;
 }
 
-body.apex-skin .window-app:has(.impmal-cover-dialog) .impmal-cover-dialog__prompt {
+.impmal-cover-application .impmal-cover-dialog__prompt {
   padding: 8px 10px;
-  background: rgba(192, 88, 31, 0.08);
-  border-left: 2px solid var(--navis-accent-dim, #5e2a10);
-  color: var(--navis-ink, #d8cfbf);
+  background: color-mix(in srgb, var(--cover-accent) 10%, transparent);
+  border-left: 2px solid var(--cover-accent);
 }
 
-body.apex-skin .window-app:has(.impmal-cover-dialog) .impmal-cover-dialog__field {
+.impmal-cover-application .impmal-cover-dialog__field {
   display: flex;
   flex-direction: column;
   align-items: stretch;
@@ -117,82 +122,140 @@ body.apex-skin .window-app:has(.impmal-cover-dialog) .impmal-cover-dialog__field
   margin: 0;
 }
 
-body.apex-skin .window-app:has(.impmal-cover-dialog) .impmal-cover-dialog__field > label {
-  color: var(--navis-brass, #b8873c);
-  font-family: var(--navis-font-stencil, "Barlow Condensed", "Arial Narrow", sans-serif);
-  font-size: 12px;
+.impmal-cover-application .impmal-cover-dialog__field > label {
+  color: var(--cover-accent);
+  font-family: var(--cover-font-heading);
+  font-size: 0.85em;
   font-weight: 600;
-  letter-spacing: 1.1px;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
-body.apex-skin .window-app:has(.impmal-cover-dialog) .impmal-cover-dialog__field > select {
+.impmal-cover-application .impmal-cover-dropdown {
+  position: relative;
   width: 100%;
-  min-height: 36px;
-  padding: 5px 8px;
-  background: var(--navis-field, #070707);
-  color: var(--navis-ink, #d8cfbf);
-  border: 1px solid var(--navis-line, #2b2724);
+}
+
+.impmal-cover-application .impmal-cover-dropdown__trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 38px;
+  padding: 7px 10px;
+  background: var(--cover-field);
+  color: var(--cover-text);
+  border: 1px solid var(--cover-border);
+  border-radius: 2px;
+  box-shadow: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.impmal-cover-application .impmal-cover-dropdown__trigger:hover,
+.impmal-cover-application .impmal-cover-dropdown__trigger[aria-expanded="true"] {
+  border-color: var(--cover-accent);
+}
+
+.impmal-cover-application .impmal-cover-dropdown__chevron {
+  color: var(--cover-muted);
+  flex: 0 0 auto;
+}
+
+.impmal-cover-application .impmal-cover-dropdown__menu {
+  position: absolute;
+  z-index: 100;
+  top: calc(100% + 3px);
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  max-height: 220px;
+  overflow-y: auto;
+  padding: 4px;
+  background: var(--cover-field);
+  color: var(--cover-text);
+  border: 1px solid var(--cover-border);
+  border-radius: 2px;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.28);
+}
+
+.impmal-cover-application .impmal-cover-dropdown__menu[hidden] {
+  display: none !important;
+}
+
+.impmal-cover-application .impmal-cover-dropdown__option {
+  display: block;
+  width: 100%;
+  padding: 7px 9px;
+  background: transparent;
+  color: var(--cover-text);
+  border: 1px solid transparent;
   border-radius: 0;
   box-shadow: none;
-  color-scheme: dark;
-  font-family: var(--navis-font-text, "Barlow", "Segoe UI", sans-serif);
-  font-size: 14px;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 
-body.apex-skin .window-app:has(.impmal-cover-dialog) .impmal-cover-dialog__field > select:focus {
-  outline: 1px solid var(--navis-accent, #c0581f);
-  outline-offset: 1px;
-  border-color: var(--navis-brass-dim, #6b5227);
+.impmal-cover-application .impmal-cover-dropdown__option:hover,
+.impmal-cover-application .impmal-cover-dropdown__option:focus-visible {
+  background: color-mix(in srgb, var(--cover-accent) 16%, transparent);
+  border-color: var(--cover-border);
+  color: var(--cover-text);
+  outline: none;
 }
 
-body.apex-skin .window-app:has(.impmal-cover-dialog) .dialog-buttons {
+.impmal-cover-application .impmal-cover-dropdown__option[aria-selected="true"] {
+  background: color-mix(in srgb, var(--cover-accent) 23%, transparent);
+  border-left: 2px solid var(--cover-accent);
+  color: var(--cover-text);
+}
+
+.impmal-cover-application .dialog-buttons,
+.impmal-cover-application .form-footer {
   display: flex;
   flex-wrap: wrap;
   gap: 7px;
   padding: 9px 12px 12px;
-  background: var(--navis-window, #0e0e0e);
-  border-top: 1px solid var(--navis-line, #2b2724);
+  background: var(--cover-bg);
+  border-top: 1px solid var(--cover-border);
 }
 
-body.apex-skin .window-app:has(.impmal-cover-dialog) .dialog-buttons > button.dialog-button {
+.impmal-cover-application .dialog-buttons > button,
+.impmal-cover-application .form-footer > button {
   flex: 1 1 110px;
   min-height: 35px;
-  padding: 5px 10px;
-  background: var(--navis-field, #070707);
-  color: var(--navis-ink, #d8cfbf);
-  border: 1px solid var(--navis-line, #2b2724);
-  border-radius: 0;
+  padding: 6px 10px;
+  background: var(--cover-field);
+  color: var(--cover-text);
+  border: 1px solid var(--cover-border);
+  border-radius: 2px;
   box-shadow: none;
-  font-family: var(--navis-font-stencil, "Barlow Condensed", "Arial Narrow", sans-serif);
-  font-size: 12px;
+  font-family: var(--cover-font-heading);
   font-weight: 600;
-  letter-spacing: 0.8px;
-  text-transform: uppercase;
-  transition: background-color var(--navis-transition, 150ms ease),
-              border-color var(--navis-transition, 150ms ease),
-              color var(--navis-transition, 150ms ease);
+  letter-spacing: 0.04em;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
 }
 
-body.apex-skin .window-app:has(.impmal-cover-dialog) .dialog-buttons > button.dialog-button:hover:not(:disabled) {
-  background: var(--navis-raised, #1c1b1a);
-  color: var(--navis-accent-lit, #e2762f);
-  border-color: var(--navis-accent, #c0581f);
+.impmal-cover-application .dialog-buttons > button:hover:not(:disabled),
+.impmal-cover-application .form-footer > button:hover:not(:disabled) {
+  background: var(--cover-surface);
+  color: var(--cover-accent);
+  border-color: var(--cover-accent);
 }
 
-body.apex-skin .window-app:has(.impmal-cover-dialog) .dialog-buttons > button.dialog-button:focus-visible {
-  outline: 2px solid var(--navis-accent, #c0581f);
+.impmal-cover-application .dialog-buttons > button:focus-visible,
+.impmal-cover-application .form-footer > button:focus-visible,
+.impmal-cover-application .impmal-cover-dropdown__trigger:focus-visible {
+  outline: 2px solid var(--cover-accent);
   outline-offset: 2px;
 }
 
-body.apex-skin .window-app:has(.impmal-cover-dialog) .dialog-buttons > button.dialog-button:disabled {
+.impmal-cover-application .dialog-buttons > button:disabled,
+.impmal-cover-application .form-footer > button:disabled {
   opacity: 0.45;
   cursor: not-allowed;
-}
-
-body.apex-skin .window-app:has(.impmal-cover-dialog) .dialog-buttons > button.dialog-button[data-button="approve"],
-body.apex-skin .window-app:has(.impmal-cover-dialog) .dialog-buttons > button.dialog-button[data-button="apply"],
-body.apex-skin .window-app:has(.impmal-cover-dialog) .dialog-buttons > button.dialog-button[data-button="send"],
-body.apex-skin .window-app:has(.impmal-cover-dialog) .dialog-buttons > button.dialog-button[data-button="yes"] {
-  border-left: 2px solid var(--navis-brass-dim, #6b5227);
 }

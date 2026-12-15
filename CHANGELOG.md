@@ -21,3 +21,12 @@
 - Added Apex Imperialis styling for the cover selection, GM approval, and turn-start cover confirmation dialogs.
 - The styling is isolated to Cover Automation dialogs and activates only while the Apex Imperialis skin is enabled.
 - No cover request, approval, effect, or combat-turn logic changed.
+
+
+## 0.1.5
+- Migrated all Cover Automation prompts from deprecated ApplicationV1 Dialog to Foundry DialogV2.
+- Added a per-client theme adapter that detects Foundry light/dark mode, reads known theme CSS variables and computed interface styles, and refreshes open dialogs when client theme settings or body theme classes change.
+- Added support for Apex Imperialis palette variables without making Apex a dependency.
+- Replaced the native select with a custom keyboard-accessible dropdown so the expanded list no longer uses browser/OS menu styling.
+- Added fallback palettes for light, dark, and themes that do not expose usable theme variables.
+- Added release-workflow validation for module paths, manifest JSON, version, ID, and direct non-blob download URLs.

@@ -1,3 +1,4 @@
+import { initializeThemeAdapter, applyThemeToDialog, releaseThemeDialog } from "./theme-adapter.js";
 const MODULE_ID = "impmal-cover-automation";
 const COVER_KEYS = ["lightCover", "mediumCover", "heavyCover"];
 const FLAG = "managed";
@@ -38,99 +39,195 @@ function coverLabel(type) {
 }
 
 function coverDialogContent(content) {
-  return `<div class="impmal-cover-dialog">${content}</div>`;
+  return '<div class="impmal-cover-dialog">' + content + '</div>';
+}
+
+function coverTypeDropdown(selectedType = COVER_KEYS[0]) {
+  const selected = COVER_KEYS.includes(selectedType) ? selectedType : COVER_KEYS[0];
+  const dropdownId = "impmal-cover-options-" + foundry.utils.randomID();
+  const options = COVER_KEYS.map(type => {
+    const label = foundry.utils.escapeHTML(coverLabel(type));
+    const isSelected = type === selected;
+    return '<button type="button" class="impmal-cover-dropdown__option" role="option" data-cover-option data-value="' +
+      type + '" aria-selected="' + String(isSelected) + '" tabindex="-1">' + label + '</button>';
+  }).join("");
+
+  return '<div class="form-group impmal-cover-dialog__field">' +
+    '<label id="' + dropdownId + '-label">Тип укрытия</label>' +
+    '<input type="hidden" name="coverType" value="' + selected + '">' +
+    '<div class="impmal-cover-dropdown" data-cover-dropdown>' +
+      '<button type="button" class="impmal-cover-dropdown__trigger" aria-haspopup="listbox" aria-expanded="false" aria-controls="' +
+        dropdownId + '">' +
+        '<span data-cover-selected>' + foundry.utils.escapeHTML(coverLabel(selected)) + '</span>' +
+        '<span class="impmal-cover-dropdown__chevron" aria-hidden="true">▾</span>' +
+      '</button>' +
+      '<div id="' + dropdownId + '" class="impmal-cover-dropdown__menu" role="listbox" aria-labelledby="' +
+        dropdownId + '-label" hidden>' + options + '</div>' +
+    '</div>' +
+  '</div>';
+}
+
+function wireCoverDropdowns(dialog) {
+  const app = dialog?.element;
+  if (!app) return;
+  for (const dropdown of app.querySelectorAll("[data-cover-dropdown]")) {
+    if (dropdown.dataset.coverDropdownReady === "true") continue;
+    dropdown.dataset.coverDropdownReady = "true";
+
+    const trigger = dropdown.querySelector("[aria-haspopup='listbox']");
+    const menu = dropdown.querySelector("[role='listbox']");
+    const valueField = dropdown.querySelector("input[name='coverType']");
+    const selectedLabel = dropdown.querySelector("[data-cover-selected]");
+    const options = [...dropdown.querySelectorAll("[data-cover-option]")];
+    if (!trigger || !menu || !valueField || !options.length) continue;
+
+    let activeIndex = Math.max(0, options.findIndex(option => option.dataset.value === valueField.value));
+    const closeMenu = restoreFocus => {
+      menu.hidden = true;
+      trigger.setAttribute("aria-expanded", "false");
+      if (restoreFocus) trigger.focus();
+    };
+    const focusOption = index => {
+      activeIndex = Math.max(0, Math.min(options.length - 1, index));
+      options[activeIndex].focus();
+    };
+    const openMenu = direction => {
+      menu.hidden = false;
+      trigger.setAttribute("aria-expanded", "true");
+      const currentIndex = options.findIndex(option => option.dataset.value === valueField.value);
+      focusOption(currentIndex >= 0 ? currentIndex : (direction < 0 ? options.length - 1 : 0));
+    };
+    const selectOption = option => {
+      const value = option.dataset.value;
+      if (!COVER_KEYS.includes(value)) return;
+      valueField.value = value;
+      selectedLabel.textContent = option.textContent.trim();
+      options.forEach(item => item.setAttribute("aria-selected", String(item === option)));
+      closeMenu(true);
+      valueField.dispatchEvent(new Event("change", { bubbles: true }));
+    };
+
+    trigger.addEventListener("click", () => menu.hidden ? openMenu(1) : closeMenu(false));
+    trigger.addEventListener("keydown", event => {
+      if (event.key === "ArrowDown" || event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        openMenu(1);
+      } else if (event.key === "ArrowUp") {
+        event.preventDefault();
+        openMenu(-1);
+      } else if (event.key === "Escape" && !menu.hidden) {
+        event.preventDefault();
+        closeMenu(true);
+      }
+    });
+    menu.addEventListener("click", event => {
+      const option = event.target.closest("[data-cover-option]");
+      if (option) selectOption(option);
+    });
+    menu.addEventListener("keydown", event => {
+      if (event.key === "ArrowDown") {
+        event.preventDefault();
+        focusOption(activeIndex + 1);
+      } else if (event.key === "ArrowUp") {
+        event.preventDefault();
+        focusOption(activeIndex - 1);
+      } else if (event.key === "Home") {
+        event.preventDefault();
+        focusOption(0);
+      } else if (event.key === "End") {
+        event.preventDefault();
+        focusOption(options.length - 1);
+      } else if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        selectOption(options[activeIndex]);
+      } else if (event.key === "Escape") {
+        event.preventDefault();
+        closeMenu(true);
+      }
+    });
+    app.addEventListener("pointerdown", event => {
+      if (!dropdown.contains(event.target) && !menu.hidden) closeMenu(false);
+    });
+  }
+}
+
+function selectedCoverType(button, dialog) {
+  const elements = button?.form?.elements;
+  const field = elements?.namedItem?.("coverType") || elements?.coverType ||
+    dialog?.element?.querySelector("input[name='coverType']");
+  const value = field?.value;
+  return COVER_KEYS.includes(value) ? value : COVER_KEYS[0];
+}
+
+function showCoverDialog({ title, content, buttons }) {
+  const DialogV2 = foundry.applications?.api?.DialogV2;
+  if (!DialogV2?.wait) {
+    ui.notifications.error("Cover Automation: для окон требуется Foundry VTT 14 с поддержкой DialogV2.");
+    return Promise.resolve(null);
+  }
+  return DialogV2.wait({
+    window: { title },
+    classes: ["impmal-cover-application"],
+    content: coverDialogContent(content),
+    buttons,
+    modal: false,
+    rejectClose: false,
+    render: (_event, dialog) => {
+      applyThemeToDialog(dialog);
+      wireCoverDropdowns(dialog);
+    },
+    close: (_event, dialog) => releaseThemeDialog(dialog)
+  });
 }
 
 function chooseCoverDialog({ actor, requireApproval }) {
-  return new Promise(resolve => {
-    const options = COVER_KEYS.map(type =>
-      `<option value="${type}">${foundry.utils.escapeHTML(coverLabel(type))}</option>`
-    ).join("");
-    const title = requireApproval ? "Запрос на укрытие" : "Выбор укрытия";
-    const content = coverDialogContent(`
-      <div class="impmal-cover-dialog__subject">${foundry.utils.escapeHTML(actor.name)}</div>
-      <div class="form-group impmal-cover-dialog__field">
-        <label>Тип укрытия</label>
-        <select name="coverType">${options}</select>
-      </div>
-      ${requireApproval ? '<p class="impmal-cover-dialog__prompt">Разрешить персонажу занять укрытие?</p>' : ""}
-    `);
-    let settled = false;
-    const finish = value => {
-      if (settled) return;
-      settled = true;
-      resolve(value);
-    };
-    new Dialog({
-      title,
-      content,
-      buttons: requireApproval ? {
-        approve: {
-          label: "Одобрить",
-          callback: html => finish({ approved: true, type: html.find('[name="coverType"]').val() })
-        },
-        reject: {
-          label: "Отклонить",
-          callback: () => finish({ approved: false })
-        }
-      } : {
-        apply: {
-          label: "Применить",
-          callback: html => finish({ approved: true, type: html.find('[name="coverType"]').val() })
-        }
-      },
-      default: requireApproval ? "approve" : "apply",
-      close: () => finish(null)
-    }).render(true);
-  });
+  const title = requireApproval ? "Запрос на укрытие" : "Выбор укрытия";
+  const content =
+    '<div class="impmal-cover-dialog__subject">' + foundry.utils.escapeHTML(actor.name) + '</div>' +
+    coverTypeDropdown() +
+    (requireApproval ? '<p class="impmal-cover-dialog__prompt">Разрешить персонажу занять укрытие?</p>' : "");
+
+  const buttons = requireApproval ? [
+    { action: "approve", label: "Одобрить", default: true,
+      callback: (_event, button, dialog) => ({ approved: true, type: selectedCoverType(button, dialog) }) },
+    { action: "reject", label: "Отклонить", callback: () => ({ approved: false }) }
+  ] : [
+    { action: "apply", label: "Применить", default: true,
+      callback: (_event, button, dialog) => ({ approved: true, type: selectedCoverType(button, dialog) }) }
+  ];
+  return showCoverDialog({ title, content, buttons });
 }
 
-function chooseCoverTypeDialog(actor) {
-  return new Promise(resolve => {
-    const options = COVER_KEYS.map(type =>
-      `<option value="${type}">${foundry.utils.escapeHTML(coverLabel(type))}</option>`
-    ).join("");
-    new Dialog({
-      title: "Запрос укрытия",
-      content: coverDialogContent(`
-        <p class="impmal-cover-dialog__intro">Выберите тип укрытия для <strong>${foundry.utils.escapeHTML(actor.name)}</strong>.</p>
-        <div class="form-group impmal-cover-dialog__field">
-          <label>Тип укрытия</label>
-          <select name="coverType">${options}</select>
-        </div>
-      `),
-      buttons: {
-        send: { label: "Отправить запрос Мастеру", callback: html => resolve(html.find('[name="coverType"]').val()) },
-        cancel: { label: "Отмена", callback: () => resolve(null) }
-      },
-      default: "send",
-      close: () => resolve(null)
-    }).render(true);
+async function chooseCoverTypeDialog(actor) {
+  const result = await showCoverDialog({
+    title: "Запрос укрытия",
+    content:
+      '<p class="impmal-cover-dialog__intro">Выберите тип укрытия для <strong>' +
+      foundry.utils.escapeHTML(actor.name) + '</strong>.</p>' + coverTypeDropdown(),
+    buttons: [
+      { action: "send", label: "Отправить запрос Мастеру", default: true,
+        callback: (_event, button, dialog) => selectedCoverType(button, dialog) },
+      { action: "cancel", label: "Отмена", callback: () => "__cancelled" }
+    ]
   });
+  return COVER_KEYS.includes(result) ? result : null;
 }
 
 function approveCoverRequestDialog(actor, type, requester) {
-  return new Promise(resolve => {
-    new Dialog({
-      title: "Запрос на укрытие от игрока",
-      content: coverDialogContent(`
-        <p class="impmal-cover-dialog__intro">Игрок <strong>${foundry.utils.escapeHTML(requester.name)}</strong> запрашивает укрытие для персонажа <strong>${foundry.utils.escapeHTML(actor.name)}</strong>.</p>
-        <div class="impmal-cover-dialog__subject">
-          <span>Выбранный тип</span>
-          <strong>${foundry.utils.escapeHTML(coverLabel(type))}</strong>
-        </div>
-        <p class="impmal-cover-dialog__prompt">Одобрить запрос?</p>
-      `),
-      buttons: {
-        approve: { label: "Одобрить", callback: () => resolve(true) },
-        reject: { label: "Отклонить", callback: () => resolve(false) }
-      },
-      default: "approve",
-      close: () => resolve(null)
-    }).render(true);
+  return showCoverDialog({
+    title: "Запрос на укрытие от игрока",
+    content:
+      '<p class="impmal-cover-dialog__intro">Игрок <strong>' + foundry.utils.escapeHTML(requester.name) +
+      '</strong> запрашивает укрытие для персонажа <strong>' + foundry.utils.escapeHTML(actor.name) + '</strong>.</p>' +
+      '<div class="impmal-cover-dialog__subject"><span>Выбранный тип</span><strong>' +
+      foundry.utils.escapeHTML(coverLabel(type)) + '</strong></div>' +
+      '<p class="impmal-cover-dialog__prompt">Одобрить запрос?</p>',
+    buttons: [
+      { action: "approve", label: "Одобрить", default: true, callback: () => true },
+      { action: "reject", label: "Отклонить", callback: () => false }
+    ]
   });
 }
-
 async function sendCoverRequestToGM(actor, type) {
   const activeGM = game.users?.activeGM;
   const gmIds = activeGM?.active ? [activeGM.id] : game.users.filter(user => user.isGM && user.active).map(user => user.id);
@@ -222,25 +319,14 @@ async function receiveCoverRequest(message) {
 }
 
 function confirmStillInCover(actor) {
-  return new Promise(resolve => {
-    let settled = false;
-    const finish = value => {
-      if (settled) return;
-      settled = true;
-      resolve(value);
-    };
-    new Dialog({
-      title: "Проверка укрытия",
-      content: coverDialogContent(`
-        <p class="impmal-cover-dialog__intro">Остаётся ли <strong>${foundry.utils.escapeHTML(actor.name)}</strong> в укрытии?</p>
-      `),
-      buttons: {
-        yes: { label: "Да, остаётся", callback: () => finish(true) },
-        no: { label: "Нет, вышел из укрытия", callback: () => finish(false) }
-      },
-      default: "yes",
-      close: () => finish(null)
-    }).render(true);
+  return showCoverDialog({
+    title: "Проверка укрытия",
+    content: '<p class="impmal-cover-dialog__intro">Остаётся ли <strong>' +
+      foundry.utils.escapeHTML(actor.name) + '</strong> в укрытии?</p>',
+    buttons: [
+      { action: "yes", label: "Да, остаётся", default: true, callback: () => true },
+      { action: "no", label: "Нет, вышел из укрытия", callback: () => false }
+    ]
   });
 }
 
@@ -389,6 +475,7 @@ function installActionInterception() {
 
 Hooks.once("ready", () => {
   if (game.system.id !== "impmal") return;
+  initializeThemeAdapter();
   installActionInterception();
 
   Hooks.on("createChatMessage", message => {
