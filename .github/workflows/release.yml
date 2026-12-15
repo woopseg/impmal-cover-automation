@@ -1,0 +1,105 @@
+name: Build and Release Foundry Module
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".source-package.part*.b64"
+      - ".github/workflows/release.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Unpack and validate module
+        id: meta
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          shopt -s nullglob
+          parts=(.source-package.part*.b64)
+          if (( ${#parts[@]} > 0 )); then
+            cat "${parts[@]}" | base64 --decode > /tmp/cover-source.zip
+            rm -rf /tmp/cover-source
+            mkdir -p /tmp/cover-source
+            unzip -q /tmp/cover-source.zip -d /tmp/cover-source
+
+            mapfile -t manifests < <(find /tmp/cover-source -mindepth 2 -maxdepth 4 -type f -name module.json)
+            if [[ "${#manifests[@]}" -ne 1 ]]; then
+              echo "Expected exactly one module.json in source archive; found ${#manifests[@]}."
+              exit 1
+            fi
+
+            source_dir="$(dirname "${manifests[0]}")"
+            module_id="$(jq -r '.id // empty' "${manifests[0]}")"
+            expected_id="${GITHUB_REPOSITORY##*/}"
+            if [[ "$module_id" != "$expected_id" ]]; then
+              echo "Module id '$module_id' does not match repository '$expected_id'."
+              exit 1
+            fi
+
+            cp -a "$source_dir/." .
+            rm -f "${parts[@]}" .gitkeep
+          fi
+
+          test -f module.json
+          module_id="$(jq -r '.id // empty' module.json)"
+          version="$(jq -r '.version // empty' module.json)"
+          expected_id="${GITHUB_REPOSITORY##*/}"
+          if [[ "$module_id" != "$expected_id" ]]; then
+            echo "Module id '$module_id' does not match repository '$expected_id'."
+            exit 1
+          fi
+          if [[ -z "$version" ]]; then
+            echo "module.json has no version."
+            exit 1
+          fi
+
+          repo_url="https://github.com/${GITHUB_REPOSITORY}"
+          jq --arg url "$repo_url" \
+             --arg manifest "$repo_url/releases/latest/download/module.json" \
+             --arg download "$repo_url/releases/download/v$version/module.zip" \
+             '. + {url:$url, manifest:$manifest, download:$download, bugs:{url:($url + "/issues")}}' \
+             module.json > module.json.tmp
+          mv module.json.tmp module.json
+
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "module_id=$module_id" >> "$GITHUB_OUTPUT"
+
+      - name: Commit module source
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish ${{ steps.meta.outputs.module_id }} v${{ steps.meta.outputs.version }}"
+            git push origin HEAD:main
+          fi
+
+      - name: Build Foundry ZIP
+        shell: bash
+        run: |
+          set -euo pipefail
+          zip -qr module.zip module.json README.md CHANGELOG.md scripts
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.meta.outputs.version }}
+          name: Imperium Maledictum Cover Automation v${{ steps.meta.outputs.version }}
+          make_latest: true
+          files: |
+            module.json
+            module.zip
