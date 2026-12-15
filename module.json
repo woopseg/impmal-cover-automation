@@ -1,0 +1,36 @@
+{
+  "id": "impmal-cover-automation",
+  "title": "Imperium Maledictum – Cover Automation",
+  "description": "GM-approved Take Cover workflow and turn-by-turn cover checks for Imperium Maledictum.",
+  "version": "0.1.3",
+  "authors": [
+    {
+      "name": "OpenAI"
+    }
+  ],
+  "compatibility": {
+    "minimum": "14",
+    "verified": "14"
+  },
+  "esmodules": [
+    "scripts/tah-compat.js",
+    "scripts/main.js"
+  ],
+  "relationships": {
+    "systems": [
+      {
+        "id": "impmal",
+        "type": "system",
+        "compatibility": {
+          "minimum": "4.1.0"
+        }
+      }
+    ]
+  },
+  "url": "https://github.com/woopseg/impmal-cover-automation",
+  "manifest": "https://github.com/woopseg/impmal-cover-automation/releases/latest/download/module.json",
+  "download": "https://github.com/woopseg/impmal-cover-automation/releases/download/v0.1.3/module.zip",
+  "bugs": {
+    "url": "https://github.com/woopseg/impmal-cover-automation/issues"
+  }
+}
