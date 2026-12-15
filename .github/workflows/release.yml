@@ -4,12 +4,13 @@ on:
   push:
     branches: [main]
     paths:
-      - ".source-package.part*.b64"
+      - ".upload-0.2.0/**"
       - ".github/workflows/release.yml"
       - "module.json"
       - "README.md"
       - "CHANGELOG.md"
       - "scripts/**"
+      - "lang/**"
       - "styles/**"
   workflow_dispatch:
 
@@ -31,20 +32,23 @@ jobs:
         run: |
           set -euo pipefail
 
-          shopt -s nullglob
-          parts=(.source-package.part*.b64)
-          if (( ${#parts[@]} > 0 )); then
-            cat "${parts[@]}" | base64 --decode > /tmp/cover-source.zip
+          if [[ -d .upload-0.2.0 ]]; then
+            mapfile -d '' -t parts < <(find .upload-0.2.0 -maxdepth 1 -type f -name 'part*.b64' -print0 | sort -z)
+            if [[ "${#parts[@]}" -ne 15 ]]; then
+              echo "Expected 15 staged archive segments; found ${#parts[@]}."
+              exit 1
+            fi
+            cat "${parts[@]}" | tr -d '\r\n ' | base64 --decode > /tmp/cover-source.zip
+            unzip -tq /tmp/cover-source.zip
             rm -rf /tmp/cover-source
             mkdir -p /tmp/cover-source
             unzip -q /tmp/cover-source.zip -d /tmp/cover-source
 
-            mapfile -t manifests < <(find /tmp/cover-source -mindepth 2 -maxdepth 4 -type f -name module.json)
+            mapfile -t manifests < <(find /tmp/cover-source -mindepth 2 -maxdepth 5 -type f -name module.json)
             if [[ "${#manifests[@]}" -ne 1 ]]; then
-              echo "Expected exactly one module.json in source archive; found ${#manifests[@]}."
+              echo "Expected exactly one module.json in uploaded archive; found ${#manifests[@]}."
               exit 1
             fi
-
             source_dir="$(dirname "${manifests[0]}")"
             module_id="$(jq -r '.id // empty' "${manifests[0]}")"
             expected_id="${GITHUB_REPOSITORY##*/}"
@@ -53,11 +57,19 @@ jobs:
               exit 1
             fi
 
+            # Remove obsolete files from 0.1.5/0.1.6 before applying the reviewed package.
+            rm -rf scripts styles lang
+            rm -f module.json README.md CHANGELOG.md
             cp -a "$source_dir/." .
-            rm -f "${parts[@]}" .gitkeep
+            rm -rf .upload-0.2.0
           fi
 
           test -f module.json
+          test -f README.md
+          test -f CHANGELOG.md
+          test -d scripts
+          jq -e . module.json >/dev/null
+
           module_id="$(jq -r '.id // empty' module.json)"
           version="$(jq -r '.version // empty' module.json)"
           expected_id="${GITHUB_REPOSITORY##*/}"
@@ -69,30 +81,31 @@ jobs:
             echo "module.json has no version."
             exit 1
           fi
+          if [[ "$version" != "0.2.0" ]]; then
+            echo "Expected requested release version 0.2.0, found '$version'."
+            exit 1
+          fi
 
-          repo_url="https://github.com/${GITHUB_REPOSITORY}"
-          jq --arg url "$repo_url" \
-             --arg manifest "$repo_url/releases/latest/download/module.json" \
-             --arg download "$repo_url/releases/download/v$version/module.zip" \
-             '. + {url:$url, manifest:$manifest, download:$download, bugs:{url:($url + "/issues")}}' \
-             module.json > module.json.tmp
+          repo_url="https://github.com/$GITHUB_REPOSITORY"
+          jq --arg url "$repo_url" --arg manifest "$repo_url/releases/latest/download/module.json" --arg download "$repo_url/releases/download/v$version/module.zip" '. + {url:$url, manifest:$manifest, download:$download, bugs:{url:($url + "/issues")}}' module.json > module.json.tmp
           mv module.json.tmp module.json
-          # Validate the final manifest after generating its release URLs.
-          jq -e --arg id "$module_id" --arg version "$version" \
-             --arg manifest "$repo_url/releases/latest/download/module.json" \
-             --arg download "$repo_url/releases/download/v$version/module.zip" \
-             '.id == $id and .version == $version and .manifest == $manifest and .download == $download and ((.manifest | contains("/blob/")) | not) and ((.download | contains("/blob/")) | not)' \
-             module.json >/dev/null
 
-          mapfile -t declared_files < <(jq -r '(.esmodules[]?, .styles[]?)' module.json)
-          for asset in "${declared_files[@]}"; do
+          jq -e --arg id "$module_id" --arg version "$version" --arg manifest "$repo_url/releases/latest/download/module.json" --arg download "$repo_url/releases/download/v$version/module.zip" '.id == $id and .version == $version and .manifest == $manifest and .download == $download and ((.manifest | contains("/blob/")) | not) and ((.download | contains("/blob/")) | not) and (.esmodules | type == "array") and (.languages | type == "array")' module.json >/dev/null
+
+          while IFS= read -r asset; do
             test -f "$asset" || { echo "Declared module asset missing: $asset"; exit 1; }
-          done
-          test -f scripts/theme-adapter.js
-          grep -Fq 'document.createElement("div")' scripts/main.js
-          grep -Fq 'insertAdjacentHTML("beforeend", content)' scripts/main.js
+          done < <(jq -r '(.esmodules[]?, .styles[]?, .languages[]?.path?)' module.json)
+
+          node --check scripts/main.js
+          node --check scripts/tah-compat.js
+          jq -e '.COVER | type == "object"' lang/en.json >/dev/null
+          jq -e '.COVER | type == "object"' lang/ru.json >/dev/null
+          diff -u <(jq -r '.COVER | keys[]' lang/en.json | sort) <(jq -r '.COVER | keys[]' lang/ru.json | sort)
+          test ! -f scripts/theme-adapter.js
+          test ! -d styles
 
           echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
           echo "module_id=$module_id" >> "$GITHUB_OUTPUT"
 
       - name: Commit module source
@@ -103,21 +116,36 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
           if ! git diff --cached --quiet; then
-            git commit -m "Publish ${{ steps.meta.outputs.module_id }} v${{ steps.meta.outputs.version }}"
+            module_id="$(jq -r '.id' module.json)"
+            version="$(jq -r '.version' module.json)"
+            git commit -m "Publish $module_id v$version"
             git push origin HEAD:main
           fi
 
-      - name: Build Foundry ZIP
+      - name: Build and validate Foundry ZIP
         shell: bash
         run: |
           set -euo pipefail
-          zip -qr module.zip module.json README.md CHANGELOG.md scripts styles
+          rm -f module.zip
+          zip -qr module.zip module.json README.md CHANGELOG.md scripts lang
+          if [[ -d styles ]]; then zip -qr module.zip styles; fi
+          unzip -tq module.zip
+          entries="$(unzip -Z1 module.zip)"
+          grep -Fxq 'module.json' <<< "$entries"
+          grep -Fxq 'scripts/main.js' <<< "$entries"
+          if grep -q '^impmal-cover-automation/' <<< "$entries"; then
+            echo "ZIP must contain module files at its root, not in an outer folder."
+            exit 1
+          fi
+          while IFS= read -r asset; do
+            grep -Fxq "$asset" <<< "$entries" || { echo "Declared asset missing from ZIP: $asset"; exit 1; }
+          done < <(jq -r '(.esmodules[]?, .styles[]?, .languages[]?.path?)' module.json)
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v${{ steps.meta.outputs.version }}
-          name: Imperium Maledictum Cover Automation v${{ steps.meta.outputs.version }}
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: Imperium Maledictum Cover Automation ${{ steps.meta.outputs.tag }}
           make_latest: true
           files: |
             module.json
